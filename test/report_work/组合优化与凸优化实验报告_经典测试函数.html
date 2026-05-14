@@ -1,0 +1,78 @@
+<!DOCTYPE html><html><head><meta charset="utf-8"><style>
+body { font-family: "Noto Serif CJK SC", "SimSun", serif; font-size: 12pt; line-height: 1.55; color: #111; }
+h1 { text-align:center; font-size: 24pt; margin-top: 80px; }
+h2 { font-size: 16pt; margin-top: 24px; border-bottom: 1px solid #999; padding-bottom: 4px; }
+h3 { font-size: 14pt; margin-top: 16px; }
+table { border-collapse: collapse; width: 100%; margin: 10px 0 16px 0; }
+th, td { border: 1px solid #444; padding: 5px 7px; vertical-align: top; }
+th { background: #f0f0f0; }
+.cover td { height: 30px; border: none; border-bottom: 1px solid #555; }
+.small { font-size: 10pt; color: #333; }
+.figure { text-align:center; margin: 14px 0 22px 0; }
+.figure img { width: 15.5cm; max-height: 12cm; }
+.caption { text-align:center; font-size: 10pt; color: #333; }
+.page-break { page-break-before: always; }
+code { font-family: Consolas, monospace; }
+</style></head><body>
+<h1>组合优化与凸优化<br/>实验报告</h1>
+<table class="cover">
+<tr><td style="width:28%">题目</td><td>经典二维测试函数上的优化算法比较实验</td></tr>
+<tr><td>学院</td><td>计算机科学与技术</td></tr>
+<tr><td>专业</td><td></td></tr>
+<tr><td>学号</td><td></td></tr>
+<tr><td>学生</td><td></td></tr>
+<tr><td>任课教师</td><td></td></tr>
+</table>
+<p style="text-align:center;margin-top:60px;">哈尔滨工业大学计算学部<br/>2026.4</p>
+<div class="page-break"></div>
+
+<h2>一、实验内容或者文献情况介绍</h2>
+<h3>1. 实验内容</h3>
+<p>本实验围绕组合优化与凸优化课程中常见的一阶、二阶、随机群体以及无导数优化思想，构建了五个经典二维测试函数的统一测试环境，并使用 <code>julia/</code> 目录下已有算法思想进行对比实验。测试函数包括 Booth、Branin、Flower、Rosenbrock Banana 和 McCormick 函数。</p>
+<p>原项目中的 <code>julia/common.jl</code> 目标函数是岭回归平方损失：</p>
+<p><code>f(W) = (1 / 2n) ||XW - Y||_F^2 + (lambda / 2) ||W||_F^2</code></p>
+<p>该目标适用于机器学习数据集，不适合直接替换为 Booth、Branin 等二维非线性函数。因此本实验没有破坏原有岭回归训练框架，而是在 <code>test/benchmark_functions.jl</code> 中新增通用二维函数接口，统一记录迭代点、目标函数值、梯度范数和步长范数。</p>
+<h3>2. 实验代码与输出</h3>
+<p>实验脚本为 <code>test/benchmark_functions.jl</code>。运行命令如下：</p>
+<p><code>julia test/benchmark_functions.jl --max-iter 1500 --tol 1e-5 --seed 42</code></p>
+<p>输出目录为 <code>test/results/</code>，包括汇总结果 <code>summary.csv</code>、每个算法的迭代 CSV，以及每个函数的等高线迭代点图。</p>
+
+<h2>二、应用背景及核心算法实现及改进</h2>
+<h3>1. 测试函数</h3>
+<table><tr><th>函数</th><th>公式与性质</th></tr>
+<tr><td>Booth</td><td>f(x,y) = (x + 2y - 7)^2 + (2x + y - 5)^2，最优点 (1, 3)，最优值 0。</td></tr><tr><td>Branin</td><td>f(x,y) = a(y - bx^2 + cx - r)^2 + s(1-t)cos(x) + s，采用 a=1, b=5.1/(4π²), c=5/π, r=6, s=10, t=1/(8π)。</td></tr><tr><td>Flower</td><td>f(x,y) = a||x|| + b sin(c atan2(y,x))，采用 a=1, b=1, c=4；原点附近不可微，最小值趋近 -1。</td></tr><tr><td>Rosenbrock</td><td>f(x,y) = (1-x)^2 + 100(y-x^2)^2，最优点 (1,1)，最优值 0。</td></tr><tr><td>McCormick</td><td>f(x,y) = sin(x+y) + (x-y)^2 - 1.5x + 2.5y + 1，常用搜索区间内全局最优约为 (-0.54719, -1.54719)。</td></tr></table>
+<h3>2. 参与测试的算法</h3>
+<p>本实验将 <code>julia/</code> 目录中的算法思想迁移到二维函数优化场景。参与比较的方法包括：梯度下降、SGD Adam、次梯度下降、Newton、阻尼 Newton、三次正则 Newton、BFGS 拟牛顿、非线性共轭梯度、共轭方向、Krylov Newton-CG、无导数模式搜索、遗传算法、粒子群优化和 ADMM 近端分裂。</p>
+<p>其中 Newton 类方法依赖数值梯度和数值 Hessian；遗传算法和粒子群直接使用函数值；ADMM 在一般无约束二维函数上没有天然分裂形式，因此实验中采用近端分裂的演示版本。Flower 函数在原点附近不可微，梯度范数可能无法作为稳定收敛判据，因此报告中对其结果单独解释。</p>
+
+<h2>三、核心优化思想及其发展脉络</h2>
+<p>梯度下降法沿负梯度方向下降，是最基本的一阶方法。SGD 及 Adam 通过动量和二阶矩估计改善步长尺度，在机器学习中应用广泛。Newton 方法利用 Hessian 的二阶曲率信息，局部收敛速度快，但对 Hessian 正定性和初始点较敏感；阻尼 Newton 和三次正则 Newton 通过线搜索或正则项提高稳定性。</p>
+<p>BFGS 拟牛顿法通过迭代更新逆 Hessian 近似，避免显式计算精确 Hessian，是变尺度法的典型代表。共轭梯度、共轭方向和 Krylov 子空间方法适合二次型或线性系统相关问题。遗传算法、粒子群和无导数模式搜索不依赖梯度，更适合非光滑、黑箱或多峰问题，但通常需要更多迭代。</p>
+
+<h2>四、实验设置、数据集及结果分析</h2>
+<h3>1. 实验设置</h3>
+<table>
+<tr><th>项目</th><th>设置</th></tr>
+<tr><td>测试函数</td><td>Booth、Branin、Flower、Rosenbrock、McCormick</td></tr>
+<tr><td>最大迭代次数</td><td>1500</td></tr>
+<tr><td>收敛阈值</td><td>1e-5</td></tr>
+<tr><td>随机种子</td><td>42</td></tr>
+<tr><td>输出</td><td>迭代 CSV、summary.csv、等高线迭代路径 SVG</td></tr>
+</table>
+<h3>2. 汇总结果</h3>
+<table><tr><th>函数</th><th>收敛算法数</th><th>最优目标值算法</th><th>最优目标值</th><th>最快收敛算法</th><th>迭代次数</th></tr>
+<tr><td>Booth</td><td>12/14</td><td>Newton</td><td>2.931e-27</td><td>Newton</td><td>2</td></tr><tr><td>Branin</td><td>12/14</td><td>Newton</td><td>0.3979</td><td>Newton</td><td>4</td></tr><tr><td>Flower</td><td>1/14</td><td>Particle Swarm Optimization</td><td>-1.0000</td><td>Particle Swarm Optimization</td><td>756</td></tr><tr><td>Rosenbrock</td><td>8/14</td><td>Conjugate Direction</td><td>0.0000</td><td>Conjugate Direction</td><td>3</td></tr><tr><td>McCormick</td><td>10/14</td><td>Particle Swarm Optimization</td><td>-1.9132</td><td>Newton</td><td>5</td></tr></table><h3>3. 详细结果表</h3><h4>Booth</h4><table><tr><th>算法</th><th>最终点</th><th>目标值</th><th>梯度范数</th><th>迭代次数</th><th>收敛</th></tr><tr><td>Gradient Descent</td><td>(1.00000, 3.00000)</td><td>4.567e-16</td><td>4.274e-08</td><td>14</td><td>true</td></tr><tr><td>SGD Adam</td><td>(0.99948, 3.00043)</td><td>4.826e-07</td><td>0.0017</td><td>1177</td><td>true</td></tr><tr><td>Subgradient Descent</td><td>(0.99640, 3.00360)</td><td>2.593e-05</td><td>0.0102</td><td>1500</td><td>false</td></tr><tr><td>Newton</td><td>(1.00000, 3.00000)</td><td>2.931e-27</td><td>1.086e-13</td><td>2</td><td>true</td></tr><tr><td>Damped Newton</td><td>(1.00000, 3.00000)</td><td>2.931e-27</td><td>1.086e-13</td><td>2</td><td>true</td></tr><tr><td>Cubic Newton</td><td>(1.00000, 3.00000)</td><td>8.687e-14</td><td>5.895e-07</td><td>18</td><td>true</td></tr><tr><td>BFGS Quasi-Newton</td><td>(1.00000, 3.00000)</td><td>6.894e-14</td><td>8.267e-07</td><td>6</td><td>true</td></tr><tr><td>Nonlinear Conjugate Gradient</td><td>(1.00000, 3.00000)</td><td>8.128e-12</td><td>8.733e-06</td><td>15</td><td>true</td></tr><tr><td>Conjugate Direction</td><td>(0.99840, 3.02116)</td><td>0.0020</td><td>0.2510</td><td>17</td><td>false</td></tr><tr><td>Krylov Newton-CG</td><td>(1.00000, 3.00000)</td><td>2.973e-15</td><td>1.091e-07</td><td>2</td><td>true</td></tr><tr><td>Derivative-Free Pattern Search</td><td>(1.00000, 3.00000)</td><td>7.276e-12</td><td>5.395e-06</td><td>86</td><td>true</td></tr><tr><td>Genetic Algorithm</td><td>(1.00163, 2.99819)</td><td>6.036e-06</td><td>0.0054</td><td>843</td><td>true</td></tr><tr><td>Particle Swarm Optimization</td><td>(0.99849, 3.00224)</td><td>9.388e-06</td><td>0.0107</td><td>25</td><td>true</td></tr><tr><td>ADMM Proximal Split</td><td>(1.00000, 3.00000)</td><td>6.593e-12</td><td>5.135e-06</td><td>23</td><td>true</td></tr></table><h4>Branin</h4><table><tr><th>算法</th><th>最终点</th><th>目标值</th><th>梯度范数</th><th>迭代次数</th><th>收敛</th></tr><tr><td>Gradient Descent</td><td>(-3.14160, 12.27501)</td><td>0.3979</td><td>1.176e-05</td><td>21</td><td>true</td></tr><tr><td>SGD Adam</td><td>(-3.14160, 12.27504)</td><td>0.3979</td><td>5.125e-05</td><td>214</td><td>true</td></tr><tr><td>Subgradient Descent</td><td>(-3.15871, 12.34724)</td><td>0.4003</td><td>0.0639</td><td>1500</td><td>false</td></tr><tr><td>Newton</td><td>(-3.14159, 12.27500)</td><td>0.3979</td><td>2.827e-10</td><td>4</td><td>true</td></tr><tr><td>Damped Newton</td><td>(-3.14159, 12.27500)</td><td>0.3979</td><td>2.827e-10</td><td>4</td><td>true</td></tr><tr><td>Cubic Newton</td><td>(-3.14159, 12.27500)</td><td>0.3979</td><td>3.998e-09</td><td>8</td><td>true</td></tr><tr><td>BFGS Quasi-Newton</td><td>(-3.14159, 12.27500)</td><td>0.3979</td><td>7.617e-08</td><td>6</td><td>true</td></tr><tr><td>Nonlinear Conjugate Gradient</td><td>(-3.14160, 12.27504)</td><td>0.3979</td><td>4.018e-05</td><td>31</td><td>true</td></tr><tr><td>Conjugate Direction</td><td>(-3.13825, 12.26950)</td><td>0.3979</td><td>0.0445</td><td>8</td><td>false</td></tr><tr><td>Krylov Newton-CG</td><td>(-3.14159, 12.27500)</td><td>0.3979</td><td>0.0000</td><td>4</td><td>true</td></tr><tr><td>Derivative-Free Pattern Search</td><td>(-3.14159, 12.27500)</td><td>0.3979</td><td>4.163e-06</td><td>44</td><td>true</td></tr><tr><td>Genetic Algorithm</td><td>(9.42549, 2.47406)</td><td>0.3979</td><td>0.0099</td><td>678</td><td>true</td></tr><tr><td>Particle Swarm Optimization</td><td>(3.14141, 2.27363)</td><td>0.3979</td><td>0.0051</td><td>38</td><td>true</td></tr><tr><td>ADMM Proximal Split</td><td>(-3.14160, 12.27501)</td><td>0.3979</td><td>9.929e-06</td><td>24</td><td>true</td></tr></table><h4>Flower</h4><table><tr><th>算法</th><th>最终点</th><th>目标值</th><th>梯度范数</th><th>迭代次数</th><th>收敛</th></tr><tr><td>Gradient Descent</td><td>(0.00270, -0.00112)</td><td>-0.9971</td><td>1.0002</td><td>63</td><td>false</td></tr><tr><td>SGD Adam</td><td>(0.18036, -0.07366)</td><td>-0.8050</td><td>1.0803</td><td>1500</td><td>false</td></tr><tr><td>Subgradient Descent</td><td>(0.02009, 0.04098)</td><td>-0.9228</td><td>21.8655</td><td>1500</td><td>false</td></tr><tr><td>Newton</td><td>(3.00000, 3.00000)</td><td>4.2426</td><td>1.3744</td><td>1500</td><td>false</td></tr><tr><td>Damped Newton</td><td>(9.531e-04, -3.947e-04)</td><td>-0.9990</td><td>1.2171</td><td>150</td><td>false</td></tr><tr><td>Cubic Newton</td><td>(-3.878e-04, -9.363e-04)</td><td>-0.9990</td><td>1.3043</td><td>13</td><td>false</td></tr><tr><td>BFGS Quasi-Newton</td><td>(-4.264e-05, -1.035e-04)</td><td>-0.9999</td><td>260.3394</td><td>17</td><td>false</td></tr><tr><td>Nonlinear Conjugate Gradient</td><td>(0.00136, 0.00329)</td><td>-0.9964</td><td>2.8364</td><td>34</td><td>false</td></tr><tr><td>Conjugate Direction</td><td>(-0.05379, 0.02173)</td><td>-0.9414</td><td>2.5999</td><td>11</td><td>false</td></tr><tr><td>Krylov Newton-CG</td><td>(-9.485e-04, 3.928e-04)</td><td>-0.9990</td><td>1.2172</td><td>152</td><td>false</td></tr><tr><td>Derivative-Free Pattern Search</td><td>(0.00111, 0.00269)</td><td>-0.9971</td><td>2.1732</td><td>1500</td><td>false</td></tr><tr><td>Genetic Algorithm</td><td>(2.698e-04, 6.414e-04)</td><td>-0.9991</td><td>127.0069</td><td>1500</td><td>false</td></tr><tr><td>Particle Swarm Optimization</td><td>(2.718e-06, 6.555e-06)</td><td>-1.0000</td><td>1.459e+04</td><td>756</td><td>true</td></tr><tr><td>ADMM Proximal Split</td><td>(0.10760, 0.17019)</td><td>-0.5735</td><td>12.5990</td><td>11</td><td>false</td></tr></table><h4>Rosenbrock</h4><table><tr><th>算法</th><th>最终点</th><th>目标值</th><th>梯度范数</th><th>迭代次数</th><th>收敛</th></tr><tr><td>Gradient Descent</td><td>(0.99376, 0.98753)</td><td>3.901e-05</td><td>0.0056</td><td>148</td><td>false</td></tr><tr><td>SGD Adam</td><td>(0.96738, 0.93571)</td><td>0.0011</td><td>0.0322</td><td>1500</td><td>false</td></tr><tr><td>Subgradient Descent</td><td>(0.87206, 0.75994)</td><td>0.0164</td><td>0.1273</td><td>1500</td><td>false</td></tr><tr><td>Newton</td><td>(1.00000, 1.00000)</td><td>5.602e-16</td><td>1.059e-06</td><td>6</td><td>true</td></tr><tr><td>Damped Newton</td><td>(1.00000, 1.00000)</td><td>7.169e-20</td><td>4.896e-10</td><td>21</td><td>true</td></tr><tr><td>Cubic Newton</td><td>(1.00000, 1.00000)</td><td>5.238e-20</td><td>2.622e-11</td><td>26</td><td>true</td></tr><tr><td>BFGS Quasi-Newton</td><td>(1.00000, 1.00000)</td><td>3.013e-17</td><td>9.012e-08</td><td>34</td><td>true</td></tr><tr><td>Nonlinear Conjugate Gradient</td><td>(1.00780, 1.01566)</td><td>6.083e-05</td><td>0.0158</td><td>143</td><td>false</td></tr><tr><td>Conjugate Direction</td><td>(1.00000, 1.00000)</td><td>0.0000</td><td>4.000e-10</td><td>3</td><td>true</td></tr><tr><td>Krylov Newton-CG</td><td>(1.00000, 1.00000)</td><td>2.785e-18</td><td>7.239e-08</td><td>20</td><td>true</td></tr><tr><td>Derivative-Free Pattern Search</td><td>(0.95127, 0.90469)</td><td>0.0024</td><td>0.0467</td><td>1500</td><td>false</td></tr><tr><td>Genetic Algorithm</td><td>(0.99805, 0.99587)</td><td>8.719e-06</td><td>0.0954</td><td>658</td><td>true</td></tr><tr><td>Particle Swarm Optimization</td><td>(1.00125, 1.00256)</td><td>1.976e-06</td><td>0.0268</td><td>72</td><td>true</td></tr><tr><td>ADMM Proximal Split</td><td>(0.77865, 0.65310)</td><td>0.2680</td><td>17.6977</td><td>194</td><td>false</td></tr></table><h4>McCormick</h4><table><tr><th>算法</th><th>最终点</th><th>目标值</th><th>梯度范数</th><th>迭代次数</th><th>收敛</th></tr><tr><td>Gradient Descent</td><td>(2.59440, 1.59440)</td><td>1.2284</td><td>5.316e-08</td><td>10</td><td>true</td></tr><tr><td>SGD Adam</td><td>(2.59535, 1.59612)</td><td>1.2284</td><td>0.0039</td><td>136</td><td>false</td></tr><tr><td>Subgradient Descent</td><td>(2.59719, 1.59719)</td><td>1.2284</td><td>0.0069</td><td>1188</td><td>false</td></tr><tr><td>Newton</td><td>(2.59440, 1.59440)</td><td>1.2284</td><td>5.700e-09</td><td>5</td><td>true</td></tr><tr><td>Damped Newton</td><td>(2.59440, 1.59440)</td><td>1.2284</td><td>5.700e-09</td><td>5</td><td>true</td></tr><tr><td>Cubic Newton</td><td>(2.59440, 1.59440)</td><td>1.2284</td><td>3.650e-09</td><td>6</td><td>true</td></tr><tr><td>BFGS Quasi-Newton</td><td>(2.59440, 1.59440)</td><td>1.2284</td><td>1.352e-06</td><td>7</td><td>true</td></tr><tr><td>Nonlinear Conjugate Gradient</td><td>(2.59439, 1.59439)</td><td>1.2284</td><td>1.627e-06</td><td>22</td><td>true</td></tr><tr><td>Conjugate Direction</td><td>(2.58178, 1.61887)</td><td>1.2298</td><td>0.1059</td><td>11</td><td>false</td></tr><tr><td>Krylov Newton-CG</td><td>(2.59440, 1.59440)</td><td>1.2284</td><td>5.800e-09</td><td>5</td><td>true</td></tr><tr><td>Derivative-Free Pattern Search</td><td>(2.59439, 1.59439)</td><td>1.2284</td><td>6.092e-06</td><td>37</td><td>true</td></tr><tr><td>Genetic Algorithm</td><td>(-0.54719, -1.54719)</td><td>-1.9132</td><td>2.799e-05</td><td>1500</td><td>false</td></tr><tr><td>Particle Swarm Optimization</td><td>(-0.54720, -1.54720)</td><td>-1.9132</td><td>5.496e-06</td><td>76</td><td>true</td></tr><tr><td>ADMM Proximal Split</td><td>(2.59440, 1.59440)</td><td>1.2284</td><td>7.534e-06</td><td>14</td><td>true</td></tr></table><h3>4. 等高线迭代点图</h3><div class="figure"><img src="file:///home/lzy/code/hell/test/results/plots/booth/all_algorithms.svg"/><div class="caption">图4-1 Booth 函数上各算法的等高线迭代路径</div></div><div class="figure"><img src="file:///home/lzy/code/hell/test/results/plots/branin/all_algorithms.svg"/><div class="caption">图4-2 Branin 函数上各算法的等高线迭代路径</div></div><div class="figure"><img src="file:///home/lzy/code/hell/test/results/plots/flower/all_algorithms.svg"/><div class="caption">图4-3 Flower 函数上各算法的等高线迭代路径</div></div><div class="figure"><img src="file:///home/lzy/code/hell/test/results/plots/rosenbrock/all_algorithms.svg"/><div class="caption">图4-4 Rosenbrock 函数上各算法的等高线迭代路径</div></div><div class="figure"><img src="file:///home/lzy/code/hell/test/results/plots/mccormick/all_algorithms.svg"/><div class="caption">图4-5 McCormick 函数上各算法的等高线迭代路径</div></div>
+<h3>5. 结果分析</h3>
+<p>Booth 函数是凸二次函数，大多数二阶方法和拟牛顿方法都能快速达到最优点，其中 Newton、阻尼 Newton 和 Krylov Newton-CG 只需要极少迭代。Branin 函数具有多个全局极小点，局部二阶方法会收敛到初始点附近的极小点，而遗传算法和粒子群能够找到不同区域内的全局极小点。</p>
+<p>Flower 函数在原点附近不可微，且最小值以趋近方式出现，因此许多梯度型方法虽然目标值接近 -1，但梯度范数不稳定，不能简单用梯度范数判断收敛。Rosenbrock 函数具有狭长弯曲谷，Newton、阻尼 Newton、BFGS 和 Krylov 类方法表现较好；普通一阶方法、无导数搜索和 ADMM 演示版本收敛较慢。McCormick 函数存在局部极小点，部分局部方法从给定初始点收敛到局部极小值，而遗传算法和粒子群更容易发现搜索区域内的全局极小点。</p>
+
+<h2>五、结论</h2>
+<p>本实验表明，不同优化算法适用的问题结构差异明显。对于凸二次或局部曲率良好的问题，Newton 类、BFGS 和 Krylov 方法迭代次数少、收敛快；对于多峰或非光滑问题，粒子群、遗传算法和无导数搜索具有更好的全局探索能力，但计算开销较大。Flower 函数进一步说明，在非光滑问题上仅依赖梯度范数作为收敛标准并不充分，应结合目标值、迭代点变化和函数性质进行判断。</p>
+<p>从工程实现角度看，原项目中的 <code>common.jl</code> 适合岭回归目标，而本实验新增的 <code>test/benchmark_functions.jl</code> 更适合通用二维测试函数。这种分离避免了破坏原有训练代码，也便于后续继续扩展 Ackley、Rastrigin、Himmelblau 等经典测试函数。</p>
+<h2>六、参考文献</h2>
+<p>[1] Nocedal J., Wright S. J. Numerical Optimization. Springer, 2006.</p>
+<p>[2] Boyd S., Vandenberghe L. Convex Optimization. Cambridge University Press, 2004.</p>
+<p>[3] Kennedy J., Eberhart R. Particle Swarm Optimization. Proceedings of ICNN, 1995.</p>
+<p>[4] Holland J. H. Adaptation in Natural and Artificial Systems. University of Michigan Press, 1975.</p>
+<p>[5] Branin F. H. Widely convergent method for finding multiple solutions of simultaneous nonlinear equations. IBM Journal of Research and Development, 1972.</p>
+</body></html>

@@ -85,41 +85,59 @@ function read_labels(path::String)::Vector{Int}
     return Int.(round.(vec(raw)))
 end
 
+# 数学公式：mu_j = (1 / n) * sum_{i=1}^n x_{ij}
+# 数学公式：sigma_j = sqrt((1 / n) * sum_{i=1}^n (x_{ij} - mu_j)^2)
+# 对训练集和测试集使用同一组参数：z_{ij} = (x_{ij} - mu_j) / sigma_j。
 function standardize(train_x::Matrix{Float64}, test_x::Matrix{Float64})
+    # 使用训练集每一列特征的均值和标准差作为标准化参数。
     mu = mean(train_x, dims=1)
     sigma = std(train_x, dims=1; corrected=false)
     sigma = map(value -> value == 0.0 ? 1.0 : value, sigma)
     return (train_x .- mu) ./ sigma, (test_x .- mu) ./ sigma
 end
 
+# 为特征矩阵添加偏置列，方便模型学习截距项。
+# 数学公式：X_bias = [X  1]，因此预测可以写成 y_hat = X_bias * W。
 add_bias(x::Matrix{Float64})::Matrix{Float64} = hcat(x, ones(size(x, 1)))
 
+# 将整数类别标签转换为 one-hot 矩阵。
+# 数学公式：Y_{ik} = 1(label_i = class_k)，否则 Y_{ik} = 0。
 function make_one_hot(labels::Vector{Int})
     classes = sort(unique(labels))
     index = Dict(label => i for (i, label) in enumerate(classes))
     y = zeros(Float64, length(labels), length(classes))
     for (row, label) in enumerate(labels)
+        # 当前样本所属类别的位置置为 1，其余类别保持为 0。
         y[row, index[label]] = 1.0
     end
     return y, classes
 end
 
+# 岭回归平方损失目标函数。
+# 数学公式：f(W) = (1 / 2n) * ||XW - Y||_F^2 + (lambda / 2) * ||W||_F^2。
 function objective_value(x::Matrix{Float64}, y::Matrix{Float64}, w::Matrix{Float64}, lambda::Float64)::Float64
     n = size(x, 1)
+    # 残差矩阵：R = XW - Y。
     residual = x * w - y
     return 0.5 * sum(abs2, residual) / n + 0.5 * lambda * sum(abs2, w)
 end
 
+# 计算目标函数对 W 的梯度。
+# 数学公式：grad f(W) = (1 / n) * X' * (XW - Y) + lambda * W。
 function gradient_value(x::Matrix{Float64}, y::Matrix{Float64}, w::Matrix{Float64}, lambda::Float64)::Matrix{Float64}
     n = size(x, 1)
     return (x' * (x * w - y)) / n + lambda .* w
 end
 
+# 计算二次目标函数的 Hessian 矩阵。
+# 数学公式：H = (1 / n) * X'X + lambda * I。
 function hessian_matrix(x::Matrix{Float64}, lambda::Float64)::Matrix{Float64}
     d = size(x, 2)
     return (x' * x) / size(x, 1) + lambda * I(d)
 end
 
+# 使用 Hessian 谱范数估计安全的默认步长。
+# 数学公式：eta = 1 / max(||H||_2, eps)，其中 ||H||_2 是最大奇异值。
 function default_step_size(x::Matrix{Float64}, lambda::Float64)::Float64
     h = hessian_matrix(x, lambda)
     return 1.0 / max(opnorm(h), eps(Float64))

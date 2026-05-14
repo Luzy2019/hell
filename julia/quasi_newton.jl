@@ -8,6 +8,7 @@ function flattened_gradient(x::Matrix{Float64}, y::Matrix{Float64}, z::Vector{Fl
     return vec(gradient_value(x, y, reshape(z, d, k), lambda))
 end
 
+# 拟牛顿法/变尺度法
 function train_quasi_newton(x::Matrix{Float64}, y::Matrix{Float64}, config::Config)
     d = size(x, 2)
     k = size(y, 2)

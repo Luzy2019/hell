@@ -1,0 +1,575 @@
+﻿组合优化与凸优化
+实验报告
+项目
+内容
+题目
+经典二维测试函数上的优化算法比较实验
+学院
+计算机科学与技术
+专业
+
+学号
+
+学生
+
+任课教师
+
+哈尔滨工业大学计算学部
+2026.4
+
+一、实验内容或者文献情况介绍
+1. 实验内容
+本实验围绕组合优化与凸优化课程中常见的一阶、二阶、随机群体以及无导数优化思想，构建五个经典二维测试函数的统一测试环境，并使用 julia/ 目录下已有算法思想进行对比实验。测试函数包括 Booth、Branin、Flower、Rosenbrock Banana 和 McCormick 函数。
+原项目中的 julia/common.jl 目标函数是岭回归平方损失 f(W) = (1 / 2n)||XW - Y||_F^2 + (lambda / 2)||W||_F^2。该目标适用于机器学习数据集，不适合直接替换为二维非线性测试函数。因此本实验没有破坏原有岭回归训练框架，而是在 test/benchmark_functions.jl 中新增通用二维函数接口。
+2. 实验代码与输出
+运行命令：julia test/benchmark_functions.jl --max-iter 1500 --tol 1e-5 --seed 42。输出目录为 test/results/，包括 summary.csv、每个算法的迭代 CSV 和每个函数的等高线迭代路径图。
+二、应用背景及核心算法实现及改进
+1. 测试函数
+函数
+公式与性质
+Booth
+f(x,y)=(x+2y-7)^2+(2x+y-5)^2；最优点(1,3)，最优值0。
+Branin
+a(y-bx^2+cx-r)^2+s(1-t)cos(x)+s；多全局极小点。
+Flower
+a||x||+b sin(c atan2(y,x))；原点附近不可微，最小值趋近-1。
+Rosenbrock
+(1-x)^2+100(y-x^2)^2；狭长弯曲谷，最优点(1,1)。
+McCormick
+sin(x+y)+(x-y)^2-1.5x+2.5y+1；常用区间内全局最优约(-0.54719,-1.54719)。
+2. 参与测试的算法
+参与比较的方法包括：梯度下降、SGD Adam、次梯度下降、Newton、阻尼 Newton、三次正则 Newton、BFGS 拟牛顿、非线性共轭梯度、共轭方向、Krylov Newton-CG、无导数模式搜索、遗传算法、粒子群优化和 ADMM 近端分裂。
+其中 Newton 类方法依赖数值梯度和数值 Hessian；遗传算法和粒子群直接使用函数值；ADMM 在一般无约束二维函数上没有天然分裂形式，因此采用近端分裂的演示版本。
+三、核心优化思想及其发展脉络
+梯度下降法沿负梯度方向下降，是最基本的一阶方法。SGD 及 Adam 通过动量和二阶矩估计改善步长尺度。Newton 方法利用 Hessian 的二阶曲率信息，局部收敛速度快，但对 Hessian 正定性和初始点较敏感；阻尼 Newton 和三次正则 Newton 通过线搜索或正则项提高稳定性。
+BFGS 拟牛顿法通过迭代更新逆 Hessian 近似，是变尺度法的典型代表。共轭梯度、共轭方向和 Krylov 子空间方法适合二次型或线性系统相关问题。遗传算法、粒子群和无导数搜索不依赖梯度，更适合非光滑、黑箱或多峰问题。
+四、实验设置、数据集及结果分析
+1. 实验设置
+项目
+设置
+测试函数
+Booth、Branin、Flower、Rosenbrock、McCormick
+最大迭代次数
+1500
+收敛阈值
+1e-5
+随机种子
+42
+输出
+迭代 CSV、summary.csv、等高线迭代路径图
+2. 汇总结果
+函数
+收敛算法数
+最优目标值算法
+最优目标值
+最快收敛算法
+迭代次数
+Booth
+12/14
+Newton
+2.931e-27
+Newton
+2
+Branin
+12/14
+Newton
+0.3979
+Newton
+4
+Flower
+1/14
+Particle Swarm Optimization
+-1.0000
+Particle Swarm Optimization
+756
+Rosenbrock
+8/14
+Conjugate Direction
+0.0000
+Conjugate Direction
+3
+McCormick
+10/14
+Particle Swarm Optimization
+-1.9132
+Newton
+5
+3. 详细结果表
+Booth
+算法
+最终点
+目标值
+梯度范数
+迭代次数
+收敛
+Gradient Descent
+(1.00000, 3.00000)
+4.567e-16
+4.274e-08
+14
+true
+SGD Adam
+(0.99948, 3.00043)
+4.826e-07
+0.0017
+1177
+true
+Subgradient Descent
+(0.99640, 3.00360)
+2.593e-05
+0.0102
+1500
+false
+Newton
+(1.00000, 3.00000)
+2.931e-27
+1.086e-13
+2
+true
+Damped Newton
+(1.00000, 3.00000)
+2.931e-27
+1.086e-13
+2
+true
+Cubic Newton
+(1.00000, 3.00000)
+8.687e-14
+5.895e-07
+18
+true
+BFGS Quasi-Newton
+(1.00000, 3.00000)
+6.894e-14
+8.267e-07
+6
+true
+Nonlinear Conjugate Gradient
+(1.00000, 3.00000)
+8.128e-12
+8.733e-06
+15
+true
+Conjugate Direction
+(0.99840, 3.02116)
+0.0020
+0.2510
+17
+false
+Krylov Newton-CG
+(1.00000, 3.00000)
+2.973e-15
+1.091e-07
+2
+true
+Derivative-Free Pattern Search
+(1.00000, 3.00000)
+7.276e-12
+5.395e-06
+86
+true
+Genetic Algorithm
+(1.00163, 2.99819)
+6.036e-06
+0.0054
+843
+true
+Particle Swarm Optimization
+(0.99849, 3.00224)
+9.388e-06
+0.0107
+25
+true
+ADMM Proximal Split
+(1.00000, 3.00000)
+6.593e-12
+5.135e-06
+23
+true
+Branin
+算法
+最终点
+目标值
+梯度范数
+迭代次数
+收敛
+Gradient Descent
+(-3.14160, 12.27501)
+0.3979
+1.176e-05
+21
+true
+SGD Adam
+(-3.14160, 12.27504)
+0.3979
+5.125e-05
+214
+true
+Subgradient Descent
+(-3.15871, 12.34724)
+0.4003
+0.0639
+1500
+false
+Newton
+(-3.14159, 12.27500)
+0.3979
+2.827e-10
+4
+true
+Damped Newton
+(-3.14159, 12.27500)
+0.3979
+2.827e-10
+4
+true
+Cubic Newton
+(-3.14159, 12.27500)
+0.3979
+3.998e-09
+8
+true
+BFGS Quasi-Newton
+(-3.14159, 12.27500)
+0.3979
+7.617e-08
+6
+true
+Nonlinear Conjugate Gradient
+(-3.14160, 12.27504)
+0.3979
+4.018e-05
+31
+true
+Conjugate Direction
+(-3.13825, 12.26950)
+0.3979
+0.0445
+8
+false
+Krylov Newton-CG
+(-3.14159, 12.27500)
+0.3979
+0.0000
+4
+true
+Derivative-Free Pattern Search
+(-3.14159, 12.27500)
+0.3979
+4.163e-06
+44
+true
+Genetic Algorithm
+(9.42549, 2.47406)
+0.3979
+0.0099
+678
+true
+Particle Swarm Optimization
+(3.14141, 2.27363)
+0.3979
+0.0051
+38
+true
+ADMM Proximal Split
+(-3.14160, 12.27501)
+0.3979
+9.929e-06
+24
+true
+Flower
+算法
+最终点
+目标值
+梯度范数
+迭代次数
+收敛
+Gradient Descent
+(0.00270, -0.00112)
+-0.9971
+1.0002
+63
+false
+SGD Adam
+(0.18036, -0.07366)
+-0.8050
+1.0803
+1500
+false
+Subgradient Descent
+(0.02009, 0.04098)
+-0.9228
+21.8655
+1500
+false
+Newton
+(3.00000, 3.00000)
+4.2426
+1.3744
+1500
+false
+Damped Newton
+(9.531e-04, -3.947e-04)
+-0.9990
+1.2171
+150
+false
+Cubic Newton
+(-3.878e-04, -9.363e-04)
+-0.9990
+1.3043
+13
+false
+BFGS Quasi-Newton
+(-4.264e-05, -1.035e-04)
+-0.9999
+260.3394
+17
+false
+Nonlinear Conjugate Gradient
+(0.00136, 0.00329)
+-0.9964
+2.8364
+34
+false
+Conjugate Direction
+(-0.05379, 0.02173)
+-0.9414
+2.5999
+11
+false
+Krylov Newton-CG
+(-9.485e-04, 3.928e-04)
+-0.9990
+1.2172
+152
+false
+Derivative-Free Pattern Search
+(0.00111, 0.00269)
+-0.9971
+2.1732
+1500
+false
+Genetic Algorithm
+(2.698e-04, 6.414e-04)
+-0.9991
+127.0069
+1500
+false
+Particle Swarm Optimization
+(2.718e-06, 6.555e-06)
+-1.0000
+1.459e+04
+756
+true
+ADMM Proximal Split
+(0.10760, 0.17019)
+-0.5735
+12.5990
+11
+false
+Rosenbrock
+算法
+最终点
+目标值
+梯度范数
+迭代次数
+收敛
+Gradient Descent
+(0.99376, 0.98753)
+3.901e-05
+0.0056
+148
+false
+SGD Adam
+(0.96738, 0.93571)
+0.0011
+0.0322
+1500
+false
+Subgradient Descent
+(0.87206, 0.75994)
+0.0164
+0.1273
+1500
+false
+Newton
+(1.00000, 1.00000)
+5.602e-16
+1.059e-06
+6
+true
+Damped Newton
+(1.00000, 1.00000)
+7.169e-20
+4.896e-10
+21
+true
+Cubic Newton
+(1.00000, 1.00000)
+5.238e-20
+2.622e-11
+26
+true
+BFGS Quasi-Newton
+(1.00000, 1.00000)
+3.013e-17
+9.012e-08
+34
+true
+Nonlinear Conjugate Gradient
+(1.00780, 1.01566)
+6.083e-05
+0.0158
+143
+false
+Conjugate Direction
+(1.00000, 1.00000)
+0.0000
+4.000e-10
+3
+true
+Krylov Newton-CG
+(1.00000, 1.00000)
+2.785e-18
+7.239e-08
+20
+true
+Derivative-Free Pattern Search
+(0.95127, 0.90469)
+0.0024
+0.0467
+1500
+false
+Genetic Algorithm
+(0.99805, 0.99587)
+8.719e-06
+0.0954
+658
+true
+Particle Swarm Optimization
+(1.00125, 1.00256)
+1.976e-06
+0.0268
+72
+true
+ADMM Proximal Split
+(0.77865, 0.65310)
+0.2680
+17.6977
+194
+false
+McCormick
+算法
+最终点
+目标值
+梯度范数
+迭代次数
+收敛
+Gradient Descent
+(2.59440, 1.59440)
+1.2284
+5.316e-08
+10
+true
+SGD Adam
+(2.59535, 1.59612)
+1.2284
+0.0039
+136
+false
+Subgradient Descent
+(2.59719, 1.59719)
+1.2284
+0.0069
+1188
+false
+Newton
+(2.59440, 1.59440)
+1.2284
+5.700e-09
+5
+true
+Damped Newton
+(2.59440, 1.59440)
+1.2284
+5.700e-09
+5
+true
+Cubic Newton
+(2.59440, 1.59440)
+1.2284
+3.650e-09
+6
+true
+BFGS Quasi-Newton
+(2.59440, 1.59440)
+1.2284
+1.352e-06
+7
+true
+Nonlinear Conjugate Gradient
+(2.59439, 1.59439)
+1.2284
+1.627e-06
+22
+true
+Conjugate Direction
+(2.58178, 1.61887)
+1.2298
+0.1059
+11
+false
+Krylov Newton-CG
+(2.59440, 1.59440)
+1.2284
+5.800e-09
+5
+true
+Derivative-Free Pattern Search
+(2.59439, 1.59439)
+1.2284
+6.092e-06
+37
+true
+Genetic Algorithm
+(-0.54719, -1.54719)
+-1.9132
+2.799e-05
+1500
+false
+Particle Swarm Optimization
+(-0.54720, -1.54720)
+-1.9132
+5.496e-06
+76
+true
+ADMM Proximal Split
+(2.59440, 1.59440)
+1.2284
+7.534e-06
+14
+true
+4. 等高线迭代点图
+图4-1 Booth 函数上各算法的等高线迭代路径
+
+图4-2 Branin 函数上各算法的等高线迭代路径
+
+图4-3 Flower 函数上各算法的等高线迭代路径
+
+图4-4 Rosenbrock 函数上各算法的等高线迭代路径
+
+图4-5 McCormick 函数上各算法的等高线迭代路径
+
+5. 结果分析
+Booth 函数是凸二次函数，大多数二阶方法和拟牛顿方法都能快速达到最优点，其中 Newton、阻尼 Newton 和 Krylov Newton-CG 只需要极少迭代。Branin 函数具有多个全局极小点，局部二阶方法会收敛到初始点附近的极小点，而遗传算法和粒子群能够找到不同区域内的全局极小点。
+Flower 函数在原点附近不可微，且最小值以趋近方式出现，因此许多梯度型方法虽然目标值接近 -1，但梯度范数不稳定，不能简单用梯度范数判断收敛。Rosenbrock 函数具有狭长弯曲谷，Newton、阻尼 Newton、BFGS 和 Krylov 类方法表现较好。McCormick 函数存在局部极小点，部分局部方法从给定初始点收敛到局部极小值，而遗传算法和粒子群更容易发现搜索区域内的全局极小点。
+五、结论
+本实验表明，不同优化算法适用的问题结构差异明显。对于凸二次或局部曲率良好的问题，Newton 类、BFGS 和 Krylov 方法迭代次数少、收敛快；对于多峰或非光滑问题，粒子群、遗传算法和无导数搜索具有更好的全局探索能力，但计算开销较大。
+从工程实现角度看，原项目中的 common.jl 适合岭回归目标，而本实验新增的 test/benchmark_functions.jl 更适合通用二维测试函数。这种分离避免了破坏原有训练代码，也便于后续继续扩展 Ackley、Rastrigin、Himmelblau 等经典测试函数。
+六、参考文献
+[1] Nocedal J., Wright S. J. Numerical Optimization. Springer, 2006.
+[2] Boyd S., Vandenberghe L. Convex Optimization. Cambridge University Press, 2004.
+[3] Kennedy J., Eberhart R. Particle Swarm Optimization. Proceedings of ICNN, 1995.
+[4] Holland J. H. Adaptation in Natural and Artificial Systems. University of Michigan Press, 1975.
+[5] Branin F. H. Widely convergent method for finding multiple solutions of simultaneous nonlinear equations. IBM Journal of Research and Development, 1972.

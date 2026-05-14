@@ -1,5 +1,7 @@
 include(joinpath(@__DIR__, "common.jl"))
 
+# 遗传算法
+
 function chromosome_objective(
     x::Matrix{Float64},
     y::Matrix{Float64},

@@ -119,9 +119,9 @@ function train_admm(
     z = zeros(Float64, d, k)
     u = zeros(Float64, d, k)
 
-    lhs = Symmetric((x' * x) / n + rho * I(d))
+    lhs = Symmetric((x' * x) / n + rho * I(d)) # 对称矩阵
     rhs_data = (x' * y) / n
-    factorized_lhs = cholesky(lhs)
+    factorized_lhs = cholesky(lhs) # 对对称矩阵进行 Cholesky 分解
 
     iterations = Int[]
     primal_residuals = Float64[]
